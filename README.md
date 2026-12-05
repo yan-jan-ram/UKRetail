@@ -246,15 +246,13 @@ With approximately 91% of valid sales occurring on weekdays, prioritize inventor
 
 ---
 
-## DAX Measures
+## DAX Measures & Implementations
 
-The project uses DAX extensively for sales calculations, customer and product analysis, time intelligence, dynamic rankings and analytical KPIs.
-
-The following are the key measures and implementations used in the project.
+The project uses DAX extensively for sales calculations, time intelligence, customer analysis, product ranking and dynamic dashboard interactions.
 
 ### 1. Sales & Purchase Performance
 
-Important measures:
+Key measures developed:
 
 - `Total_Valid_Sales`
 - `Total_Valid_Purchases`
@@ -264,64 +262,54 @@ Important measures:
 - `Net_Quantity`
 - `Purchase Efficiency %`
 
-These measures support the calculation of valid sales, purchase volumes, quantities and overall purchasing efficiency.
+These measures form the foundation of the dashboard's business KPIs and performance analysis.
 
 ### 2. Time Intelligence
 
 Important measures:
 
-- `MoM %`
-- `MoM Display`
-- `QoQ %`
-- `QoQ Display`
-- `3 Month Rolling Avg`
+- `MoM %` – Month-over-Month growth.
+- `MoM Display` – Dynamic percentage display.
+- `QoQ %` – Quarter-over-Quarter growth.
+- `QoQ Display` – Dynamic percentage display.
+- `3 Month Rolling Avg` – Moving average of sales.
 
-These calculations support monthly and quarterly comparisons, dynamic percentage displays and rolling-average analysis.
+These calculations support period comparisons, trend analysis and sales performance monitoring.
 
-### 3. Product & Customer Analysis
+### 3. Most Repeated Customer
 
-Important measures:
+Uses `ADDCOLUMNS()`, `VALUES()`, `TOPN()` and `MAXX()` to dynamically identify the customer with the highest number of valid purchases.
 
-- `Highest Volume Product`
-- `Distinct_Stock_Codes`
-- `Most Repeated Customer`
-- `Top_5_Rank`
-- `Top_Performer %`
-
-These measures support product ranking, customer identification and contribution analysis.
-
-### 4. Cancellation & Peak Period Analysis
-
-Important measures:
-
-- `Cancellation Concentration`
-- `Peak Purchase Day`
-- `Peak Purchase Time`
-- `Peak Day & Time Display`
-
-These calculations identify cancellation patterns and the most active purchasing periods.
-
-### 5. Dynamic Metric Selection – Field Parameters
-
-The project uses Power BI Field Parameters to allow users to dynamically switch between different analytical metrics.
-
-**Dashboard Parameter**
+**DAX Implementation:**
 
 ```DAX
-Dashboard Parameter = {
-    ("Valid Sales", NAMEOF('Calculated_Measures'[Total_Valid_Sales]), 0),
-    ("Valid Purchases", NAMEOF('Calculated_Measures'[Total_Valid_Purchases]), 1),
-    ("Valid Quantity", NAMEOF('Calculated_Measures'[Total_Valid_Quantity]), 2)
-}
+Most Repeated Customer =
+VAR tempTable =
+    ADDCOLUMNS(
+        VALUES(online_retail_II[Customer ID]),
+        "Purchases", [Total_Valid_Purchases]
+    )
+
+VAR customer =
+    TOPN(
+        1,
+        tempTable,
+        [Purchases],
+        DESC
+    )
+
+RETURN
+    MAXX(
+        customer,
+        online_retail_II[Customer ID]
+    )
 ```
 
-This implementation allows users to switch between Valid Sales, Valid Purchases and Valid Quantity without creating separate visualizations for each metric.
+### 4. Dynamic Top Performer Identification
 
-### 6. Dynamic Top Performer Identification
+Uses `TOPN()` and `ADDCOLUMNS()` to identify the product generating the highest valid sales.
 
-The project uses `TOPN()` and `ADDCOLUMNS()` to dynamically identify the product generating the highest valid sales.
-
-**Top_Performer**
+**DAX Implementation:**
 
 ```DAX
 Top_Performer =
@@ -335,6 +323,46 @@ TOPN(
     DESC
 )
 ```
+
+This calculated table dynamically identifies the highest-performing product based on valid sales contribution.
+
+### 5. Dynamic Metric Selection – Field Parameters
+
+Power BI Field Parameters allow users to switch between different analytical metrics without creating separate visualizations.
+
+**Dashboard Parameter:**
+
+```DAX
+Dashboard Parameter = {
+    ("Valid Sales", NAMEOF('Calculated_Measures'[Total_Valid_Sales]), 0),
+    ("Valid Purchases", NAMEOF('Calculated_Measures'[Total_Valid_Purchases]), 1),
+    ("Valid Quantity", NAMEOF('Calculated_Measures'[Total_Valid_Quantity]), 2)
+}
+```
+
+This implementation provides interactive metric selection, allowing users to analyse sales, purchase volume and quantity through the same visual.
+
+### 6. Product & Cancellation Analysis
+
+Additional measures developed:
+
+| Measure | Purpose |
+|---|---|
+| `Highest Volume Product` | Identifies the product with the highest quantity sold. |
+| `Distinct_Stock_Codes` | Calculates the number of distinct stock codes. |
+| `Cancellation Concentration` | Evaluates cancellation concentration. |
+| `Top_5_Rank` | Supports product/customer ranking. |
+| `Top_Performer %` | Evaluates top performer contribution. |
+
+### 7. Peak Purchasing Behaviour
+
+Measures developed:
+
+- `Peak Purchase Day`
+- `Peak Purchase Time`
+- `Peak Day & Time Display`
+
+These calculations identify the busiest purchasing periods and support operational planning.
 
 This calculation evaluates product descriptions against total valid sales and returns the highest-performing product.
 
